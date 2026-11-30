@@ -5,13 +5,15 @@ import { NavbarComponent } from '../../layout/navbar/navbar.component';
 import { FooterComponent } from '../../layout/footer/footer.component';
 import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog.component';
 import { BookingService } from '../../core/services/booking.service';
+import { PlatformService } from '../../core/services/platform.service';
 import { ToastService } from '../../core/services/toast.service';
 import { Booking } from '../../core/models/api.model';
+import { FormsModule } from '@angular/forms';
 
 @Component({
   selector: 'app-my-bookings',
   standalone: true,
-  imports: [CommonModule, RouterLink, NavbarComponent, FooterComponent, ConfirmDialogComponent, CurrencyPipe, DatePipe],
+  imports: [CommonModule, FormsModule, RouterLink, NavbarComponent, FooterComponent, ConfirmDialogComponent, CurrencyPipe, DatePipe],
   template: `
     <app-navbar />
     <main id="content" class="container bookings-page">
@@ -66,14 +68,34 @@ import { Booking } from '../../core/models/api.model';
                 </div>
                 <div class="bk-actions">
                   <a [routerLink]="['/booking-confirmation', b.id]" class="btn btn-secondary btn-sm">View / Print QR Ticket</a>
-                  @if (b.bookingStatus === 'CONFIRMED' || b.bookingStatus === 'PENDING') {
+                  @if (b.bookingStatus === 'CONFIRMED' || b.bookingStatus === 'PENDING' || b.bookingStatus === 'PENDING_VERIFICATION') {
                     <button type="button" class="btn btn-danger btn-sm" (click)="promptCancel(b)">Cancel Booking</button>
+                  }
+                  @if (b.bookingStatus === 'CONFIRMED' || b.bookingStatus === 'COMPLETED') {
+                    <button type="button" class="btn btn-secondary btn-sm" (click)="openReview(b)">Write Review</button>
+                  }
+                  @if (b.bookingStatus === 'CANCELLED') {
+                    <button type="button" class="btn btn-secondary btn-sm" (click)="requestRefund(b)">Request Refund</button>
                   }
                 </div>
               </div>
             </article>
           }
         </div>
+      }
+
+      @if (reviewBooking()) {
+        <section class="card pad">
+          <h2>Rate Journey &mdash; PNR {{ reviewBooking()!.pnr }}</h2>
+          <div style="display:grid; gap:0.75rem; max-inline-size:520px; margin-block-start:0.75rem;">
+            <div class="field"><label>Rating (1 to 5)</label><input type="number" [(ngModel)]="reviewRating" min="1" max="5"></div>
+            <div class="field"><label>Your Review</label><textarea [(ngModel)]="reviewComment" rows="3" placeholder="Share your experience..."></textarea></div>
+            <div style="display:flex; gap:0.5rem;">
+              <button type="button" class="btn btn-primary btn-sm" (click)="submitReview()">Submit Verified Review</button>
+              <button type="button" class="btn btn-secondary btn-sm" (click)="reviewBooking.set(null)">Cancel</button>
+            </div>
+          </div>
+        </section>
       }
 
       <app-confirm-dialog
@@ -109,6 +131,7 @@ import { Booking } from '../../core/models/api.model';
 })
 export class MyBookingsComponent implements OnInit {
   private readonly bookingService = inject(BookingService);
+  private readonly platformService = inject(PlatformService);
   private readonly toast = inject(ToastService);
 
   @ViewChild('cancelDlg') cancelDlg!: ConfirmDialogComponent;
@@ -117,9 +140,12 @@ export class MyBookingsComponent implements OnInit {
   readonly loading = signal(true);
   readonly tab = signal<'UPCOMING' | 'COMPLETED' | 'CANCELLED'>('UPCOMING');
   readonly pendingCancel = signal<Booking | null>(null);
+  readonly reviewBooking = signal<Booking | null>(null);
+  reviewRating = 5;
+  reviewComment = '';
 
   readonly upcoming = computed(() =>
-    this.bookings().filter((b) => b.bookingStatus === 'CONFIRMED' || b.bookingStatus === 'PENDING')
+    this.bookings().filter((b) => b.bookingStatus === 'CONFIRMED' || b.bookingStatus === 'PENDING' || b.bookingStatus === 'PENDING_VERIFICATION')
   );
   readonly completed = computed(() =>
     this.bookings().filter((b) => b.bookingStatus === 'COMPLETED')
@@ -166,6 +192,34 @@ export class MyBookingsComponent implements OnInit {
         this.load();
       },
       error: (err) => this.toast.error(err?.error?.message || 'Could not cancel booking.')
+    });
+  }
+
+  openReview(b: Booking): void {
+    this.reviewBooking.set(b);
+    this.reviewRating = 5;
+    this.reviewComment = '';
+  }
+
+  submitReview(): void {
+    const b = this.reviewBooking();
+    if (!b || this.reviewComment.trim().length < 5) {
+      this.toast.error('Please enter at least 5 characters for your review.');
+      return;
+    }
+    this.platformService.submitReview(b.id, Number(this.reviewRating), this.reviewComment.trim()).subscribe({
+      next: () => {
+        this.toast.success('Thank you! Your verified review is published.');
+        this.reviewBooking.set(null);
+      },
+      error: (err) => this.toast.error(err?.error?.message || 'Review failed.')
+    });
+  }
+
+  requestRefund(b: Booking): void {
+    this.platformService.requestRefund(b.id, 'Customer requested refund after cancellation').subscribe({
+      next: () => this.toast.success(`Refund requested for PNR ${b.pnr}. Track status in My Dashboard.`),
+      error: (err) => this.toast.error(err?.error?.message || 'Refund request failed.')
     });
   }
 }

@@ -24,6 +24,86 @@ export interface UserSummary {
   status: string;
   customerId?: string | null;
   demo: boolean;
+  emailVerified?: boolean;
+  preferredLanguage?: string;
+  city?: string | null;
+  dateOfBirth?: string | null;
+}
+
+export interface SavedPassenger {
+  id: string;
+  fullName: string;
+  age: number;
+  gender: 'MALE' | 'FEMALE' | 'OTHER' | string;
+  phone: string;
+  email: string;
+}
+
+export interface CouponItem {
+  id: string;
+  code: string;
+  title: string;
+  description?: string;
+  discountPercent: number;
+  maxDiscount: number;
+  minOrderAmount: number;
+  validFrom: string;
+  validUntil: string;
+  usageLimit: number;
+  usedCount: number;
+  active: boolean;
+}
+
+export interface CouponValidation {
+  valid: boolean;
+  code: string;
+  discountAmount: number;
+  message: string;
+}
+
+export interface RefundItem {
+  id: string;
+  bookingId: string;
+  bookingPnr: string;
+  paymentId?: string | null;
+  amount: number;
+  reason: string;
+  status: string;
+  gatewayRefundId?: string | null;
+  processedBy?: string | null;
+  processedAt?: string | null;
+  createdAt: string;
+}
+
+export interface ReviewItem {
+  id: string;
+  bookingId: string;
+  operatorName: string;
+  reviewerName: string;
+  rating: number;
+  comment: string;
+  verifiedBooking: boolean;
+  status: string;
+  createdAt: string;
+}
+
+export interface PaymentConfig {
+  razorpayConfigured: boolean;
+  razorpayKeyId: string;
+  paymentMode: string;
+  manualUpiEnabled: boolean;
+  manualUpiId: string;
+  manualUpiName: string;
+}
+
+export interface RazorpayOrderResponse {
+  configured: boolean;
+  keyId: string;
+  orderId: string;
+  amountPaise: number;
+  currency: string;
+  bookingPnr: string;
+  message: string;
 }
 
 export interface AuthResponse {
@@ -125,9 +205,17 @@ export interface TransitOperator {
   operatorCategory: 'GOVT_RTC' | 'PRIVATE' | 'CITY_BUS' | 'DEMO' | string;
   stateName?: string;
   websiteUrl?: string;
+  logoUrl?: string;
+  registrationNumber?: string;
+  contactEmail?: string;
+  contactPhone?: string;
+  officeAddress?: string;
+  cancellationPolicy?: string;
   dataSource: string;
   licenseNote?: string;
   verified: boolean;
+  verificationStatus?: string;
+  createdAt?: string;
 }
 
 export interface IndiaGtfsFeed {
@@ -216,10 +304,28 @@ export interface PaymentSummary {
   paymentMode: string;
   amount: number;
   currency: string;
-  paymentStatus: 'PENDING' | 'SUCCESS' | 'FAILED' | 'REFUNDED';
+  paymentStatus: 'PENDING' | 'PENDING_VERIFICATION' | 'SUCCESS' | 'FAILED' | 'REFUNDED';
   demo: boolean;
   paidAt?: string | null;
   refundedAt?: string | null;
+}
+
+export interface Payment {
+  id: string;
+  bookingId: string;
+  bookingPnr: string;
+  transactionRef: string;
+  paymentMode: string;
+  amount: number;
+  currency: string;
+  paymentStatus: 'PENDING' | 'PENDING_VERIFICATION' | 'SUCCESS' | 'FAILED' | 'REFUNDED';
+  demo: boolean;
+  utrReference?: string | null;
+  gatewayOrderId?: string | null;
+  paymentMethodDetail?: string | null;
+  paidAt?: string | null;
+  refundedAt?: string | null;
+  createdAt: string;
 }
 
 export interface Booking {
@@ -243,7 +349,9 @@ export interface Booking {
   baseFare: number;
   taxAmount: number;
   totalAmount: number;
-  bookingStatus: 'PENDING' | 'CONFIRMED' | 'CANCELLED' | 'COMPLETED';
+  couponCode?: string | null;
+  discountAmount?: number;
+  bookingStatus: 'PENDING' | 'PENDING_VERIFICATION' | 'CONFIRMED' | 'CANCELLED' | 'COMPLETED';
   boardingPoint: string;
   droppingPoint: string;
   cancellationReason?: string | null;

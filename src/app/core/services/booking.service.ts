@@ -41,6 +41,7 @@ export class BookingService {
     }>;
     paymentMode: string;
     autoConfirmDemoPayment: boolean;
+    couponCode?: string;
   }): Observable<ApiResponse<Booking>> {
     return this.http.post<ApiResponse<Booking>>(this.baseUrl, payload);
   }

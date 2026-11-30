@@ -49,13 +49,13 @@ import { FooterComponent } from '../../layout/footer/footer.component';
 
         <div class="demo-box">
           <div class="demo-title">
-            <span class="badge badge-demo">Demo Accounts</span>
-            <small>One-click fill for project evaluation</small>
+            <span class="badge badge-info">Quick Evaluation Accounts</span>
+            <small>One-click fill</small>
           </div>
           <div class="demo-btns">
-            <button type="button" class="btn btn-secondary btn-sm" (click)="fillDemo('sahil@busbuddy.demo', 'Customer@123')">Customer Demo</button>
-            <button type="button" class="btn btn-secondary btn-sm" (click)="fillDemo('staff@busbuddy.demo', 'Staff@123')">Staff Demo</button>
-            <button type="button" class="btn btn-secondary btn-sm" (click)="fillDemo('admin@busbuddy.demo', 'Admin@123')">Admin Demo</button>
+            <button type="button" class="btn btn-secondary btn-sm" (click)="fillDemo('sahil@busbuddy.demo', 'Customer@123')">Customer</button>
+            <button type="button" class="btn btn-secondary btn-sm" (click)="fillDemo('staff@busbuddy.demo', 'Staff@123')">Staff</button>
+            <button type="button" class="btn btn-secondary btn-sm" (click)="fillDemo('admin@busbuddy.demo', 'Admin@123')">Admin</button>
           </div>
         </div>
       </div>

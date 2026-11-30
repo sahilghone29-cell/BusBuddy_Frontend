@@ -36,6 +36,36 @@ export const routes: Routes = [
     title: 'My Bookings | BusBuddy'
   },
   {
+    path: 'dashboard',
+    canActivate: [authGuard],
+    loadComponent: () => import('./features/customer/customer-dashboard.component').then((m) => m.CustomerDashboardComponent),
+    title: 'Customer Dashboard | BusBuddy'
+  },
+  {
+    path: 'privacy-policy',
+    data: { page: 'privacy' },
+    loadComponent: () => import('./features/pages/legal-page.component').then((m) => m.LegalPageComponent),
+    title: 'Privacy Policy | BusBuddy'
+  },
+  {
+    path: 'terms',
+    data: { page: 'terms' },
+    loadComponent: () => import('./features/pages/legal-page.component').then((m) => m.LegalPageComponent),
+    title: 'Terms & Conditions | BusBuddy'
+  },
+  {
+    path: 'cancellation-policy',
+    data: { page: 'cancellation' },
+    loadComponent: () => import('./features/pages/legal-page.component').then((m) => m.LegalPageComponent),
+    title: 'Cancellation Policy | BusBuddy'
+  },
+  {
+    path: 'refund-policy',
+    data: { page: 'refund' },
+    loadComponent: () => import('./features/pages/legal-page.component').then((m) => m.LegalPageComponent),
+    title: 'Refund Policy | BusBuddy'
+  },
+  {
     path: 'about',
     loadComponent: () => import('./features/pages/about.component').then((m) => m.AboutComponent),
     title: 'About Us | BusBuddy'
@@ -93,6 +123,11 @@ export const routes: Routes = [
         path: 'bookings',
         loadComponent: () => import('./features/admin/booking-management.component').then((m) => m.BookingManagementComponent),
         title: 'Booking Management | BusBuddy'
+      },
+      {
+        path: 'operations',
+        loadComponent: () => import('./features/admin/admin-operations.component').then((m) => m.AdminOperationsComponent),
+        title: 'Operators, Coupons & Refunds | BusBuddy'
       },
       {
         path: 'reports',

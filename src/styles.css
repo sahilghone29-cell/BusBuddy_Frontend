@@ -4,6 +4,8 @@
   --bb-navy-950: #091a32;
   --bb-navy-900: #0f294a;
   --bb-navy-800: #173a67;
+  --bb-coral-600: #d84e55;
+  --bb-coral-700: #b91c34;
   --bb-blue-600: #1d6fe8;
   --bb-blue-500: #2b82f6;
   --bb-blue-100: #e8f1fe;
@@ -143,13 +145,30 @@ a {
 }
 
 .btn-primary {
-  background: linear-gradient(135deg, var(--bb-navy-900), var(--bb-blue-600));
+  background: linear-gradient(135deg, var(--bb-coral-600), var(--bb-coral-700));
   color: #ffffff;
-  box-shadow: 0 6px 18px rgba(29, 111, 232, 0.26);
+  box-shadow: 0 6px 18px rgba(216, 78, 85, 0.28);
 }
 
 .btn-primary:hover:not(:disabled) {
-  box-shadow: 0 10px 24px rgba(29, 111, 232, 0.34);
+  box-shadow: 0 10px 24px rgba(185, 28, 52, 0.36);
+}
+
+.skeleton-box {
+  background: linear-gradient(90deg, #e2e8f0 25%, #f1f5f9 50%, #e2e8f0 75%);
+  background-size: 200% 100%;
+  border-radius: 10px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .skeleton-box {
+    animation: bbShimmer 1.4s ease-in-out infinite;
+  }
+}
+
+@keyframes bbShimmer {
+  from { background-position: 200% 0; }
+  to { background-position: -200% 0; }
 }
 
 @media (prefers-reduced-motion: no-preference) {

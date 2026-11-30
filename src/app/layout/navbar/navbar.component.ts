@@ -1,6 +1,7 @@
 import { Component, inject, signal } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
+import { I18nService } from '../../core/services/i18n.service';
 import { LogoComponent } from '../../shared/components/logo.component';
 
 @Component({
@@ -29,28 +30,38 @@ import { LogoComponent } from '../../shared/components/logo.component';
           </button>
 
           <ul id="primary-nav-list" class="nav-list" [class.open]="mobileOpen()" (click)="mobileOpen.set(false)">
-            <li><a routerLink="/" routerLinkActive="is-current" [routerLinkActiveOptions]="{ exact: true }">Home</a></li>
-            <li><a routerLink="/search" routerLinkActive="is-current">Search Buses</a></li>
-            <li><a routerLink="/my-bookings" routerLinkActive="is-current">My Bookings</a></li>
-            <li><a routerLink="/about" routerLinkActive="is-current">About Us</a></li>
-            <li><a routerLink="/contact" routerLinkActive="is-current">Contact Us</a></li>
+            <li><a routerLink="/" routerLinkActive="is-current" [routerLinkActiveOptions]="{ exact: true }">{{ i18n.t('nav.home') }}</a></li>
+            <li><a routerLink="/search" routerLinkActive="is-current">{{ i18n.t('nav.search') }}</a></li>
+            <li><a routerLink="/my-bookings" routerLinkActive="is-current">{{ i18n.t('nav.bookings') }}</a></li>
+            <li><a routerLink="/about" routerLinkActive="is-current">{{ i18n.t('nav.about') }}</a></li>
+            <li><a routerLink="/contact" routerLinkActive="is-current">{{ i18n.t('nav.contact') }}</a></li>
+            <li class="lang-li" (click)="$event.stopPropagation()">
+              <select
+                class="lang-select"
+                aria-label="Select website language"
+                [value]="i18n.lang()"
+                (change)="i18n.setLang($any($event.target).value)"
+              >
+                @for (l of i18n.languages; track l.code) {
+                  <option [value]="l.code">{{ l.label }}</option>
+                }
+              </select>
+            </li>
 
             @if (!auth.isLoggedIn()) {
               <li class="nav-divider"></li>
-              <li><a routerLink="/login" routerLinkActive="is-current" class="nav-btn-outline">Login</a></li>
-              <li><a routerLink="/register" routerLinkActive="is-current" class="nav-btn-solid">Register</a></li>
+              <li><a routerLink="/login" routerLinkActive="is-current" class="nav-btn-outline">{{ i18n.t('nav.login') }}</a></li>
+              <li><a routerLink="/register" routerLinkActive="is-current" class="nav-btn-solid">{{ i18n.t('nav.register') }}</a></li>
             } @else {
               <li class="nav-divider"></li>
+              <li><a routerLink="/dashboard" routerLinkActive="is-current" class="nav-role-pill">{{ i18n.t('nav.profile') }}</a></li>
               @if (auth.isAdmin()) {
-                <li><a routerLink="/admin" routerLinkActive="is-current" class="nav-role-pill">Admin Console</a></li>
+                <li><a routerLink="/admin" routerLinkActive="is-current" class="nav-role-pill">Admin</a></li>
               } @else if (auth.isStaff()) {
-                <li><a routerLink="/staff" routerLinkActive="is-current" class="nav-role-pill">Staff Desk</a></li>
+                <li><a routerLink="/staff" routerLinkActive="is-current" class="nav-role-pill">Staff</a></li>
               }
-              <li class="user-chip">
-                <span>{{ auth.currentUser()?.fullName?.split(' ')?.[0] }} ({{ auth.role() }})</span>
-              </li>
               <li>
-                <button type="button" class="nav-logout-btn" (click)="auth.logout()">Logout</button>
+                <button type="button" class="nav-logout-btn" (click)="auth.logout()">{{ i18n.t('nav.logout') }}</button>
               </li>
             }
           </ul>
@@ -137,9 +148,20 @@ import { LogoComponent } from '../../shared/components/logo.component';
       color: var(--bb-navy-900) !important;
     }
     .nav-btn-solid {
-      background: linear-gradient(135deg, var(--bb-navy-900), var(--bb-blue-600)) !important;
+      background: linear-gradient(135deg, var(--bb-coral-600), var(--bb-coral-700)) !important;
       color: #ffffff !important;
       font-weight: 600 !important;
+    }
+    .lang-select {
+      min-block-size: 36px;
+      padding: 0.25rem 0.65rem;
+      border-radius: 999px;
+      border: 1px solid var(--bb-slate-300);
+      background: #ffffff;
+      color: var(--bb-navy-900);
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
     }
     .nav-role-pill {
       background: var(--bb-blue-100) !important;
@@ -193,5 +215,6 @@ import { LogoComponent } from '../../shared/components/logo.component';
 })
 export class NavbarComponent {
   readonly auth = inject(AuthService);
+  readonly i18n = inject(I18nService);
   readonly mobileOpen = signal(false);
 }

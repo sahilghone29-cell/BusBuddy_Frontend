@@ -7,6 +7,7 @@ import { FooterComponent } from '../../layout/footer/footer.component';
 import { RouteMapComponent } from '../../shared/components/route-map.component';
 import { TripService } from '../../core/services/trip.service';
 import { Route, Trip } from '../../core/models/api.model';
+import { I18nService } from '../../core/services/i18n.service';
 
 @Component({
   selector: 'app-trip-search',
@@ -20,19 +21,24 @@ import { Route, Trip } from '../../core/models/api.model';
         <search>
           <form [formGroup]="searchForm" (ngSubmit)="loadTrips()" class="strip-grid">
             <div class="field" style="margin:0;">
-              <label for="s-from">From</label>
+              <label for="s-from">{{ i18n.t('search.from') }}</label>
               <input id="s-from" type="text" list="search-cities" formControlName="source" placeholder="All Origins">
             </div>
+            <button type="button" class="swap-btn" [attr.aria-label]="i18n.t('search.swap')" (click)="swapCities()" title="Swap Cities">&#8644;</button>
             <div class="field" style="margin:0;">
-              <label for="s-to">To</label>
+              <label for="s-to">{{ i18n.t('search.to') }}</label>
               <input id="s-to" type="text" list="search-cities" formControlName="destination" placeholder="All Destinations">
             </div>
             <div class="field" style="margin:0;">
-              <label for="s-date">Travel Date</label>
+              <label for="s-date">{{ i18n.t('search.date') }}</label>
               <input id="s-date" type="date" formControlName="date">
             </div>
             <div class="field" style="margin:0;">
-              <label for="s-pax">Passengers</label>
+              <label for="s-ret">{{ i18n.t('search.returnDate') }}</label>
+              <input id="s-ret" type="date" formControlName="returnDate">
+            </div>
+            <div class="field" style="margin:0;">
+              <label for="s-pax">{{ i18n.t('search.pax') }}</label>
               <select id="s-pax" formControlName="passengers">
                 @for (n of [1,2,3,4,5,6]; track n) {
                   <option [value]="n">{{ n }}</option>
@@ -40,11 +46,19 @@ import { Route, Trip } from '../../core/models/api.model';
               </select>
             </div>
             <div class="strip-actions">
-              <button type="submit" class="btn btn-primary">Search Buses</button>
+              <button type="submit" class="btn btn-primary">{{ i18n.t('search.btn') }}</button>
               <button type="button" class="btn btn-secondary" (click)="resetAll()">Reset</button>
             </div>
           </form>
         </search>
+        @if (searchForm.value.returnDate && searchForm.value.source && searchForm.value.destination) {
+          <div class="return-banner">
+            <span>Planning a round trip? Switch quickly to search your return leg for {{ searchForm.value.returnDate }}.</span>
+            <button type="button" class="btn btn-secondary btn-sm" (click)="searchReturnLeg()">
+              Search Return ({{ searchForm.value.destination }} &rarr; {{ searchForm.value.source }})
+            </button>
+          </div>
+        }
         <datalist id="search-cities">
           @for (city of cities(); track city) {
             <option [value]="city"></option>
@@ -60,10 +74,10 @@ import { Route, Trip } from '../../core/models/api.model';
           <div class="field">
             <label for="f-src-type">Data Source</label>
             <select id="f-src-type" [(ngModel)]="dataSource" (change)="loadTrips()">
-              <option value="">All Sources (Live + GTFS + Demo)</option>
+              <option value="">All Sources (Live + GTFS + Scheduled)</option>
               <option value="LIVE_EXTERNAL">Live Operator Feeds</option>
               <option value="STATIC_SCHEDULE">Govt RTC / Static GTFS</option>
-              <option value="BOOKABLE_DEMO">BusBuddy Bookable Fleet</option>
+              <option value="BOOKABLE_OPERATOR">Verified Operator Fleet</option>
             </select>
           </div>
 
@@ -121,6 +135,7 @@ import { Route, Trip } from '../../core/models/api.model';
               <label for="sort-by">Sort by:</label>
               <select id="sort-by" [(ngModel)]="sortBy" (change)="loadTrips()">
                 <option value="departure">Earliest Departure</option>
+                <option value="arrival">Earliest Arrival</option>
                 <option value="price">Lowest Price</option>
                 <option value="duration">Shortest Duration</option>
               </select>
@@ -128,11 +143,19 @@ import { Route, Trip } from '../../core/models/api.model';
           </div>
 
           @if (loading()) {
-            <div class="card empty-state">Loading matching trips from BusBuddy All-India transit engine...</div>
+            <div class="trips-list">
+              @for (sk of [1,2,3]; track sk) {
+                <div class="card trip-card" style="display:grid; grid-template-columns:1.1fr 1.3fr 0.7fr; gap:1rem;">
+                  <div><div class="skeleton-box" style="height:18px;width:55%;margin-bottom:8px;"></div><div class="skeleton-box" style="height:22px;width:78%;"></div></div>
+                  <div><div class="skeleton-box" style="height:20px;width:90%;margin-bottom:8px;"></div><div class="skeleton-box" style="height:14px;width:65%;"></div></div>
+                  <div><div class="skeleton-box" style="height:28px;width:70%;margin-left:auto;"></div></div>
+                </div>
+              }
+            </div>
           } @else if (trips().length === 0) {
             <div class="card empty-state">
               <h3>No buses match your search filters</h3>
-              <p>Try clearing the travel date or selecting "All Origins / Destinations" to inspect upcoming All-India GTFS &amp; BusBuddy schedules.</p>
+              <p>Try clearing the travel date or selecting "All Origins / Destinations" to inspect available All-India GTFS &amp; operator schedules.</p>
               <button type="button" class="btn btn-primary btn-sm" (click)="resetAll()">Show All Upcoming Trips</button>
             </div>
           } @else {
@@ -148,8 +171,6 @@ import { Route, Trip } from '../../core/models/api.model';
                           <span class="badge badge-live">LIVE FEED</span>
                         } @else if (trip.sourceType === 'STATIC_SCHEDULE') {
                           <span class="badge badge-static">STATIC GTFS</span>
-                        } @else if (trip.demo) {
-                          <span class="badge badge-demo">DEMO</span>
                         } @else {
                           <span class="badge badge-live">BOOKABLE</span>
                         }
@@ -200,7 +221,7 @@ import { Route, Trip } from '../../core/models/api.model';
                         } @else if (trip.fareStatus === 'NOT_PUBLISHED') {
                           Official Timetable Only
                         } @else {
-                          Demo Sample Fare
+                          Published Operator Tariff
                         }
                       </small>
 
@@ -261,7 +282,9 @@ import { Route, Trip } from '../../core/models/api.model';
       border-color: rgba(186, 230, 253, 0.9);
       box-shadow: var(--bb-shadow-md);
     }
-    .strip-grid { display: grid; grid-template-columns: repeat(4, minmax(140px, 1fr)) auto; gap: 0.85rem; align-items: end; }
+    .strip-grid { display: grid; grid-template-columns: 1fr auto 1fr 0.85fr 0.85fr 0.55fr auto; gap: 0.7rem; align-items: end; }
+    .swap-btn { min-inline-size: 38px; min-block-size: 44px; border-radius: 999px; border: 1px solid var(--bb-slate-300); background: #fff; color: var(--bb-navy-900); font-weight: 700; cursor: pointer; }
+    .return-banner { margin-block-start: 0.85rem; padding-block-start: 0.75rem; border-block-start: 1px solid rgba(148,163,184,0.35); display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.5rem; font-size: 0.875rem; color: var(--bb-navy-900); }
     .strip-actions { display: flex; gap: 0.5rem; }
     .search-layout { display: grid; grid-template-columns: 270px minmax(0, 1fr); gap: 1.25rem; align-items: start; }
     .filters-panel { padding: 1.25rem; position: sticky; inset-block-start: 88px; }
@@ -317,6 +340,7 @@ export class TripSearchComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly tripService = inject(TripService);
+  readonly i18n = inject(I18nService);
   protected readonly Math = Math;
 
   @ViewChild('mapDialog') mapDialog!: ElementRef<HTMLDialogElement>;
@@ -338,6 +362,7 @@ export class TripSearchComponent implements OnInit {
     source: [''],
     destination: [''],
     date: [''],
+    returnDate: [''],
     passengers: [1]
   });
 
@@ -352,10 +377,28 @@ export class TripSearchComponent implements OnInit {
         source: qp.get('source') || '',
         destination: qp.get('destination') || '',
         date: qp.get('date') || '',
+        returnDate: qp.get('returnDate') || '',
         passengers: Number(qp.get('passengers') || 1)
       });
       this.loadTrips();
     });
+  }
+
+  swapCities(): void {
+    const src = this.searchForm.value.source || '';
+    const dst = this.searchForm.value.destination || '';
+    this.searchForm.patchValue({ source: dst, destination: src });
+  }
+
+  searchReturnLeg(): void {
+    const v = this.searchForm.value;
+    this.searchForm.patchValue({
+      source: v.destination || '',
+      destination: v.source || '',
+      date: v.returnDate || '',
+      returnDate: ''
+    });
+    this.loadTrips();
   }
 
   loadTrips(): void {

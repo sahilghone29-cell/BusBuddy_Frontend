@@ -12,9 +12,8 @@ import { LogoComponent } from '../../shared/components/logo.component';
         <div>
           <app-logo [light]="true" />
           <p class="footer-desc">
-            Centralized intercity bus booking and travel fleet operations platform built with Angular, Java Spring Boot, and PostgreSQL.
+            All-India intercity bus booking, State RTC timetable discovery, and fleet operations powered by Angular, Spring Boot &amp; PostgreSQL.
           </p>
-          <span class="badge badge-demo">Demo Platform · Clearly Labelled Demo Dataset</span>
         </div>
 
         <div>
@@ -29,21 +28,22 @@ import { LogoComponent } from '../../shared/components/logo.component';
         </div>
 
         <div>
-          <h3>Portals</h3>
+          <h3>Legal &amp; Portals</h3>
           <ul>
-            <li><a routerLink="/login">Customer Sign In</a></li>
-            <li><a routerLink="/register">Create Account</a></li>
+            <li><a routerLink="/privacy-policy">Privacy Policy</a></li>
+            <li><a routerLink="/terms">Terms &amp; Conditions</a></li>
+            <li><a routerLink="/cancellation-policy">Cancellation Policy</a></li>
+            <li><a routerLink="/refund-policy">Refund Policy</a></li>
             <li><a routerLink="/admin">Admin Business Console</a></li>
             <li><a routerLink="/staff">Staff Counter Desk</a></li>
           </ul>
         </div>
 
         <div>
-          <h3>Contact &amp; Project Info</h3>
+          <h3>Contact &amp; Operations</h3>
+          <p class="contact-item">BusBuddy Travel Systems</p>
           <p class="contact-item">Prepared by: Sahil Ganesh Ghone</p>
-          <p class="contact-item">Roll No: 150096725002 (SEPM)</p>
-          <p class="contact-item">Support: support&#64;busbuddy.demo</p>
-          <p class="contact-item">Helpline: +91 22 4000 8899 (Demo)</p>
+          <p class="contact-item">Support: support&#64;busbuddy.app</p>
         </div>
       </div>
 

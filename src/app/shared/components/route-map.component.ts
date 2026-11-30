@@ -13,13 +13,13 @@ import { Route } from '../../core/models/api.model';
           <span class="badge badge-info" style="margin-inline-start: 0.5rem;">OpenStreetMap Corridor</span>
         </div>
         <button type="button" class="btn btn-secondary btn-sm" (click)="toggleSimulatedTracking()">
-          {{ simulatedActive() ? 'Stop Demo GPS Simulation' : 'Preview Simulated Bus Tracking (Demo)' }}
+          {{ simulatedActive() ? 'Hide Route Path Preview' : 'Preview Estimated Route Progress' }}
         </button>
       </div>
       @if (simulatedActive()) {
         <div class="demo-gps-banner" role="status">
-          <span class="badge badge-demo">DEMO / SIMULATED MODE</span>
-          <span>No hardware GPS feed connected. Showing illustrative simulated corridor progress ({{ progressPct() }}%).</span>
+          <span class="badge badge-info">ROUTE PREVIEW</span>
+          <span>Live hardware GPS is not connected for this corridor; showing estimated progress ({{ progressPct() }}%).</span>
         </div>
       }
       <div #mapContainer class="map-canvas" [style.block-size.px]="heightPx" aria-label="Interactive route map"></div>

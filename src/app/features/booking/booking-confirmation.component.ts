@@ -91,8 +91,10 @@ import { Booking } from '../../core/models/api.model';
             <div>
               <strong>Payment Reference:</strong> {{ booking()!.payment?.transactionRef || 'N/A' }}
               ({{ booking()!.payment?.paymentMode }} &middot; {{ booking()!.payment?.paymentStatus }})
-              @if (booking()!.payment?.demo) {
-                <span class="badge badge-demo" style="margin-inline-start: 0.4rem;">DEMO PAYMENT</span>
+              @if (booking()!.payment?.paymentStatus === 'PENDING_VERIFICATION') {
+                <span class="badge badge-warning" style="margin-inline-start: 0.4rem;">PENDING OPERATOR VERIFICATION</span>
+              } @else if (booking()!.payment?.demo) {
+                <span class="badge badge-neutral" style="margin-inline-start: 0.4rem;">EVALUATION SANDBOX</span>
               }
             </div>
             <div class="fare-total">
