@@ -61,17 +61,23 @@ import { LogoComponent } from '../../shared/components/logo.component';
   styles: [`
     .site-header {
       position: sticky;
-      inset-block-start: 0;
+      inset-block-start: 0.75rem;
       z-index: 100;
-      background: rgba(255, 255, 255, 0.96);
-      backdrop-filter: blur(10px);
-      border-block-end: 1px solid var(--bb-slate-200);
+      margin-inline: auto;
+      inline-size: min(1240px, 100% - 1.5rem);
+      background: rgba(255, 255, 255, 0.76);
+      backdrop-filter: blur(20px) saturate(165%);
+      border: 1px solid rgba(255, 255, 255, 0.85);
+      border-radius: 999px;
+      box-shadow: 0 10px 30px rgba(15, 41, 74, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+      margin-block-start: 0.65rem;
     }
     .header-inner {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      min-block-size: 72px;
+      min-block-size: 64px;
+      padding-inline: 1.25rem;
       gap: 1rem;
     }
     .menu-toggle {
@@ -98,24 +104,27 @@ import { LogoComponent } from '../../shared/components/logo.component';
     .nav-list a {
       display: inline-flex;
       align-items: center;
-      min-block-size: 40px;
-      padding: 0.45rem 0.78rem;
-      border-radius: 8px;
-      font-size: 0.9rem;
+      min-block-size: 38px;
+      padding: 0.4rem 0.85rem;
+      border-radius: 999px;
+      font-size: 0.885rem;
       font-weight: 500;
       color: var(--bb-slate-700);
-      border-block-end: 2px solid transparent;
-      transition: color 0.15s ease, background-color 0.15s ease;
+      border: 1px solid transparent;
+      transition: color 0.15s ease, background-color 0.15s ease, scale 150ms ease-out;
+    }
+    .nav-list a:active {
+      scale: 0.97;
     }
     .nav-list a:hover {
-      background: var(--bb-slate-100);
+      background: rgba(255, 255, 255, 0.85);
       color: var(--bb-navy-900);
     }
     .nav-list a.is-current {
       color: var(--bb-navy-900);
       font-weight: 700;
-      background: var(--bb-blue-50);
-      border-block-end-color: var(--bb-blue-600);
+      background: rgba(232, 241, 254, 0.9);
+      border-color: rgba(43, 130, 246, 0.25);
     }
     .nav-divider {
       inline-size: 1px;
@@ -155,17 +164,26 @@ import { LogoComponent } from '../../shared/components/logo.component';
       cursor: pointer;
     }
     @media (max-width: 960px) {
+      .site-header {
+        inset-block-start: 0;
+        inline-size: 100%;
+        border-radius: 0;
+        margin-block-start: 0;
+      }
+      .header-inner { padding-inline: 1rem; }
       .menu-toggle { display: inline-flex; }
       .nav-list {
         display: none;
         position: absolute;
-        inset-block-start: 72px;
-        inset-inline: 0;
+        inset-block-start: 66px;
+        inset-inline: 0.75rem;
+        border-radius: 16px;
         flex-direction: column;
         align-items: stretch;
-        background: #ffffff;
+        background: rgba(255, 255, 255, 0.96);
+        backdrop-filter: blur(18px);
         padding: 1rem;
-        border-block-end: 1px solid var(--bb-slate-200);
+        border: 1px solid var(--bb-slate-200);
         box-shadow: var(--bb-shadow-md);
       }
       .nav-list.open { display: flex; }

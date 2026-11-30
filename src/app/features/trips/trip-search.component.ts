@@ -255,18 +255,27 @@ import { Route, Trip } from '../../core/models/api.model';
   `,
   styles: [`
     .search-page { padding-block: 1.75rem; display: flex; flex-direction: column; gap: 1.25rem; }
-    .search-strip { padding: 1.15rem; }
+    .search-strip {
+      padding: 1.25rem;
+      background: linear-gradient(135deg, rgba(224, 242, 254, 0.72), rgba(255, 255, 255, 0.92));
+      border-color: rgba(186, 230, 253, 0.9);
+      box-shadow: var(--bb-shadow-md);
+    }
     .strip-grid { display: grid; grid-template-columns: repeat(4, minmax(140px, 1fr)) auto; gap: 0.85rem; align-items: end; }
     .strip-actions { display: flex; gap: 0.5rem; }
     .search-layout { display: grid; grid-template-columns: 270px minmax(0, 1fr); gap: 1.25rem; align-items: start; }
     .filters-panel { padding: 1.25rem; position: sticky; inset-block-start: 88px; }
     .filters-panel h2 { font-size: 1.05rem; margin-block-end: 1rem; }
     .results-col { display: flex; flex-direction: column; gap: 1rem; }
-    .results-bar { padding: 0.85rem 1.25rem; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.75rem; }
+    .results-bar { padding: 0.95rem 1.25rem; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.75rem; }
     .sort-wrap { display: flex; align-items: center; gap: 0.5rem; font-size: 0.875rem; font-weight: 600; }
-    .sort-wrap select { min-block-size: 38px; padding: 0.3rem 0.65rem; border-radius: 8px; border: 1px solid var(--bb-slate-300); font: inherit; }
+    .sort-wrap select { min-block-size: 38px; padding: 0.3rem 0.65rem; border-radius: 999px; border: 1px solid var(--bb-slate-300); font: inherit; background: #fff; }
     .trips-list { display: flex; flex-direction: column; gap: 1rem; }
-    .trip-card { padding: 1.25rem; }
+    .trip-card { padding: 1.35rem; }
+    .trip-card:hover { border-color: rgba(43, 130, 246, 0.45); box-shadow: var(--bb-shadow-md); }
+    @media (prefers-reduced-motion: no-preference) {
+      .trip-card:hover { transform: translateY(-2px); }
+    }
     .trip-main { display: grid; grid-template-columns: 1.1fr 1.3fr 0.75fr; gap: 1.25rem; align-items: center; }
     .op-badges { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-block-end: 0.45rem; }
     .trip-op h3 { font-size: 1.1rem; margin-block-end: 0.2rem; }

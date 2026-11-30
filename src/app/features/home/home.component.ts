@@ -14,40 +14,40 @@ import { Route, Trip } from '../../core/models/api.model';
   template: `
     <app-navbar />
     <main id="content">
-      <!-- Hero Section -->
+      <!-- Sky-Glass Atmospheric Hero Section -->
       <section class="hero">
-        <div class="container hero-grid">
+        <div class="sky-clouds" aria-hidden="true"></div>
+        <div class="container hero-stage">
           <div class="hero-copy">
-            <span class="hero-pill">Intercity Bus Booking &amp; Fleet Operations</span>
+            <span class="hero-pill">All-India Bus Booking &middot; Live Operator &amp; RTC Feeds</span>
             <h1>Your Journey, Our Responsibility.</h1>
             <p class="hero-sub">
-              Discover routes, compare buses, and book your next journey with confidence. Real-time seat availability, verified schedules, and instant PNR tickets.
+              Discover routes across India, compare live operator fares and State RTC timetables, and book with instant QR tickets.
             </p>
             <div class="hero-trust">
+              <span>&#10003; 110+ Indian Cities &amp; State RTCs</span>
               <span>&#10003; Transaction-Safe Seat Locking</span>
               <span>&#10003; QR Digital Boarding Pass</span>
-              <span>&#10003; Transparent GST Billing</span>
             </div>
           </div>
 
-          <div class="hero-card card">
-            <h2>Find Your Bus</h2>
+          <div class="hero-card glass-panel">
             <search>
               <form [formGroup]="searchForm" (ngSubmit)="onSearch()" novalidate>
-                <div class="search-grid">
-                  <div class="field">
+                <div class="search-dock-grid">
+                  <div class="field dock-field">
                     <label for="from-city">From City</label>
-                    <input id="from-city" type="text" list="bb-cities" formControlName="source" placeholder="e.g. Mumbai" autocomplete="off">
+                    <input id="from-city" type="text" list="bb-cities" formControlName="source" placeholder="e.g. Mumbai or Delhi" autocomplete="off">
                   </div>
-                  <div class="field">
+                  <div class="field dock-field">
                     <label for="to-city">To City</label>
-                    <input id="to-city" type="text" list="bb-cities" formControlName="destination" placeholder="e.g. Pune" autocomplete="off">
+                    <input id="to-city" type="text" list="bb-cities" formControlName="destination" placeholder="e.g. Pune or Jaipur" autocomplete="off">
                   </div>
-                  <div class="field">
+                  <div class="field dock-field">
                     <label for="journey-date">Journey Date</label>
                     <input id="journey-date" type="date" formControlName="date" [min]="todayStr">
                   </div>
-                  <div class="field">
+                  <div class="field dock-field">
                     <label for="pax-count">Passengers</label>
                     <select id="pax-count" formControlName="passengers">
                       @for (n of [1,2,3,4,5,6]; track n) {
@@ -55,15 +55,26 @@ import { Route, Trip } from '../../core/models/api.model';
                       }
                     </select>
                   </div>
+                  <button type="submit" class="btn btn-primary search-submit">Search Buses</button>
                 </div>
                 <datalist id="bb-cities">
                   @for (city of cities(); track city) {
                     <option [value]="city"></option>
                   }
                 </datalist>
-                <button type="submit" class="btn btn-primary search-submit">Search Buses</button>
               </form>
             </search>
+          </div>
+
+          <!-- macOS-style Floating Quick-Route Dock -->
+          <div class="macos-dock glass-panel" role="region" aria-label="Popular All-India Quick Corridors" tabindex="0">
+            <span class="dock-label">Quick Corridors</span>
+            @for (d of dockRoutes; track d.label) {
+              <button type="button" class="dock-item" (click)="quickSearch(d.from, d.to)">
+                <span class="dock-icon" aria-hidden="true">{{ d.tag }}</span>
+                <span class="dock-text">{{ d.label }}</span>
+              </button>
+            }
           </div>
         </div>
       </section>
@@ -131,13 +142,21 @@ import { Route, Trip } from '../../core/models/api.model';
             @for (trip of featuredTrips(); track trip.id) {
               <article class="route-card card">
                 <div class="route-top">
-                  <span class="badge badge-success">{{ trip.availableSeats }} seats left</span>
-                  <span class="tabular fare-tag">{{ trip.fare | currency:'INR':'symbol':'1.0-0' }}</span>
+                  <span class="badge badge-success">{{ trip.sourceType === 'STATIC_SCHEDULE' ? 'GTFS Timetable' : trip.availableSeats + ' seats left' }}</span>
+                  <span class="tabular fare-tag">
+                    {{ (trip.fareStatus === 'NOT_PUBLISHED' || !trip.fare || trip.fare === 0) ? 'Fare Not Published' : (trip.fare | currency:'INR':'symbol':'1.0-0') }}
+                  </span>
                 </div>
                 <h3>{{ trip.route.sourceCity }} &rarr; {{ trip.route.destinationCity }}</h3>
                 <p class="route-meta">{{ trip.bus.operatorName }} &middot; {{ trip.bus.busType }}</p>
                 <p class="route-meta tabular">Departs: {{ trip.departureTime | date:'dd MMM, hh:mm a' }}</p>
-                <a [routerLink]="['/trips', trip.id, 'seats']" class="btn btn-primary btn-sm">Select Seats</a>
+                @if (trip.sourceType === 'STATIC_SCHEDULE') {
+                  <button type="button" class="btn btn-secondary btn-sm" (click)="quickSearch(trip.route.sourceCity, trip.route.destinationCity)">
+                    Inspect Corridor
+                  </button>
+                } @else {
+                  <a [routerLink]="['/trips', trip.id, 'seats']" class="btn btn-primary btn-sm">Select Seats</a>
+                }
               </article>
             }
           </div>
@@ -200,65 +219,172 @@ import { Route, Trip } from '../../core/models/api.model';
   `,
   styles: [`
     .hero {
-      background: linear-gradient(135deg, #091a32 0%, #0f294a 58%, #16488a 100%);
-      color: #ffffff;
-      padding-block: 4rem 4.5rem;
+      position: relative;
+      overflow: hidden;
+      background:
+        radial-gradient(ellipse 80% 55% at 20% 25%, rgba(255, 255, 255, 0.85), transparent 60%),
+        radial-gradient(ellipse 70% 50% at 82% 20%, rgba(255, 255, 255, 0.82), transparent 58%),
+        radial-gradient(ellipse 110% 40% at 50% 106%, rgba(167, 243, 208, 0.55), transparent 65%),
+        linear-gradient(180deg, #9dd2ff 0%, #cce8ff 52%, #e9f4ff 84%, #effaf4 100%);
+      color: var(--bb-navy-900);
+      padding-block: 3.25rem 3.75rem;
+      border-block-end: 1px solid rgba(191, 219, 254, 0.7);
     }
-    .hero-grid {
-      display: grid;
-      grid-template-columns: 1.1fr 0.95fr;
-      gap: 2.5rem;
+    .sky-clouds {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background:
+        radial-gradient(circle at 15% 70%, rgba(255, 255, 255, 0.65) 0%, transparent 28%),
+        radial-gradient(circle at 86% 68%, rgba(255, 255, 255, 0.65) 0%, transparent 30%);
+    }
+    .hero-stage {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 1.75rem;
+      text-align: center;
+    }
+    .hero-copy {
+      max-inline-size: 760px;
+      display: flex;
+      flex-direction: column;
       align-items: center;
     }
     .hero-pill {
-      display: inline-block;
-      padding: 0.35rem 0.85rem;
+      display: inline-flex;
+      align-items: center;
+      padding: 0.4rem 1rem;
       border-radius: 999px;
-      background: rgba(56, 189, 248, 0.16);
-      color: #bae6fd;
-      font-size: 0.8rem;
-      font-weight: 600;
+      background: rgba(255, 255, 255, 0.82);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.95);
+      color: var(--bb-navy-800);
+      font-size: 0.82rem;
+      font-weight: 700;
+      box-shadow: 0 4px 14px rgba(15, 41, 74, 0.06);
       margin-block-end: 1rem;
     }
     .hero h1 {
-      color: #ffffff;
-      font-size: clamp(2rem, 4vw, 3.1rem);
-      line-height: 1.12;
-      margin-block-end: 1rem;
+      color: var(--bb-navy-950);
+      font-size: clamp(2.15rem, 4.6vw, 3.35rem);
+      line-height: 1.08;
+      margin-block-end: 0.9rem;
+      text-shadow: 0 2px 18px rgba(255, 255, 255, 0.7);
     }
     .hero-sub {
-      color: #cbd5e1;
-      font-size: 1.0625rem;
-      max-inline-size: 54ch;
-      margin-block-end: 1.5rem;
+      color: var(--bb-slate-700);
+      font-size: 1.08rem;
+      max-inline-size: 62ch;
+      margin-block: 0 1.15rem;
+      font-weight: 500;
     }
     .hero-trust {
       display: flex;
       flex-wrap: wrap;
-      gap: 1rem;
-      font-size: 0.875rem;
-      color: #e0f2fe;
-      font-weight: 500;
+      justify-content: center;
+      gap: 0.85rem 1.35rem;
+      font-size: 0.86rem;
+      color: var(--bb-navy-900);
+      font-weight: 600;
     }
     .hero-card {
-      padding: 1.75rem;
+      inline-size: min(100%, 1060px);
+      padding: 1.35rem 1.5rem;
+      border-radius: 24px;
+      text-align: start;
       color: var(--bb-slate-900);
-      box-shadow: var(--bb-shadow-lg);
     }
-    .hero-card h2 {
-      font-size: 1.25rem;
-      margin-block-end: 1.15rem;
-    }
-    .search-grid {
+    .search-dock-grid {
       display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 0.85rem;
+      grid-template-columns: repeat(4, minmax(0, 1fr)) auto;
+      gap: 0.9rem;
+      align-items: end;
+    }
+    .dock-field {
+      margin-block-end: 0;
+    }
+    .dock-field input,
+    .dock-field select {
+      border-radius: 12px;
+      border-color: rgba(148, 163, 184, 0.65);
+      background: rgba(255, 255, 255, 0.94);
     }
     .search-submit {
-      inline-size: 100%;
-      min-block-size: 48px;
-      font-size: 1rem;
-      margin-block-start: 0.25rem;
+      min-block-size: 46px;
+      padding-inline: 1.6rem;
+      font-size: 0.96rem;
+    }
+    .macos-dock {
+      display: flex;
+      align-items: center;
+      gap: 0.55rem;
+      padding: 0.55rem 0.75rem;
+      border-radius: 999px;
+      max-inline-size: 100%;
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+    }
+    .dock-label {
+      font-size: 0.74rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--bb-slate-500);
+      padding-inline: 0.5rem 0.25rem;
+      white-space: nowrap;
+    }
+    .dock-item {
+      flex: 0 0 auto;
+      scroll-snap-align: start;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      min-block-size: 38px;
+      padding: 0.35rem 0.85rem 0.35rem 0.45rem;
+      border-radius: 999px;
+      border: 1px solid rgba(203, 213, 225, 0.75);
+      background: rgba(255, 255, 255, 0.92);
+      color: var(--bb-navy-900);
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 0.16s ease, box-shadow 0.16s ease, scale 150ms ease-out;
+    }
+    .dock-item:active { scale: 0.96; }
+    .dock-item:hover {
+      background: #ffffff;
+      box-shadow: 0 6px 16px rgba(15, 41, 74, 0.12);
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      .dock-item {
+        transition: transform 260ms ease-out, background-color 0.16s ease, box-shadow 0.16s ease, scale 150ms ease-out;
+        transition-timing-function: linear(0, 0.45 15%, 1.08 35%, 0.97 55%, 1.01 75%, 1), ease, ease, ease-out;
+      }
+      .dock-item:hover {
+        transform: translateY(-3px) scale(1.03);
+      }
+      .hero-card {
+        animation: heroFloatIn 360ms ease-out both;
+      }
+    }
+    @keyframes heroFloatIn {
+      from { opacity: 0; translate: 0 10px; }
+    }
+    .dock-icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0.16rem 0.45rem;
+      border-radius: 999px;
+      background: var(--bb-blue-100);
+      color: var(--bb-blue-600);
+      font-size: 0.7rem;
+      font-weight: 800;
+      letter-spacing: 0.03em;
     }
     .section { padding-block: 3rem; }
     .section-head {
@@ -340,9 +466,12 @@ import { Route, Trip } from '../../core/models/api.model';
     }
     .testi-card p { margin: 0; color: var(--bb-slate-700); font-style: italic; }
     .testi-card footer { font-size: 0.85rem; font-weight: 600; color: var(--bb-navy-900); }
-    @media (max-width: 900px) {
-      .hero-grid { grid-template-columns: 1fr; }
-      .search-grid { grid-template-columns: 1fr; }
+    @media (max-width: 960px) {
+      .search-dock-grid { grid-template-columns: 1fr 1fr; }
+      .search-submit { grid-column: 1 / -1; }
+    }
+    @media (max-width: 560px) {
+      .search-dock-grid { grid-template-columns: 1fr; }
     }
   `]
 })
@@ -358,13 +487,22 @@ export class HomeComponent implements OnInit {
   readonly featuredTrips = signal<Trip[]>([]);
   readonly loading = signal(true);
 
+  readonly dockRoutes = [
+    { from: 'Mumbai', to: 'Pune', tag: 'MH', label: 'Mumbai -> Pune' },
+    { from: 'Delhi', to: 'Jaipur', tag: 'DL', label: 'Delhi -> Jaipur' },
+    { from: 'Bengaluru', to: 'Chennai', tag: 'KA', label: 'Bengaluru -> Chennai' },
+    { from: 'Hyderabad', to: 'Vijayawada', tag: 'TS', label: 'Hyderabad -> Vijayawada' },
+    { from: 'Ahmedabad', to: 'Surat', tag: 'GJ', label: 'Ahmedabad -> Surat' },
+    { from: 'Guwahati', to: 'Shillong', tag: 'NE', label: 'Guwahati -> Shillong' }
+  ];
+
   readonly destinations = [
-    { from: 'Mumbai', city: 'Pune', tag: 'Expressway' },
-    { from: 'Mumbai', city: 'Goa', tag: 'Coastal' },
-    { from: 'Pune', city: 'Bengaluru', tag: 'Overnight' },
-    { from: 'Pune', city: 'Hyderabad', tag: 'Tech Hub' },
-    { from: 'Mumbai', city: 'Ahmedabad', tag: 'Western' },
-    { from: 'Pune', city: 'Nagpur', tag: 'Vidarbha' }
+    { from: 'Mumbai', city: 'Pune', tag: 'Maharashtra' },
+    { from: 'Delhi', city: 'Jaipur', tag: 'Rajasthan' },
+    { from: 'Bengaluru', city: 'Chennai', tag: 'South Corridor' },
+    { from: 'Hyderabad', city: 'Vijayawada', tag: 'Telangana - AP' },
+    { from: 'Ahmedabad', city: 'Surat', tag: 'Gujarat' },
+    { from: 'Mumbai', city: 'Panaji', tag: 'Konkan - Goa' }
   ];
 
   readonly searchForm = this.fb.group({
