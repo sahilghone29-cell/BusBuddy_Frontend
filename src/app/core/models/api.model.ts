@@ -47,6 +47,10 @@ export interface Bus {
   operationalStatus: 'ACTIVE' | 'MAINTENANCE' | 'INACTIVE';
   demo: boolean;
   createdAt: string;
+  dataSource?: string;
+  operatorCategory?: string;
+  stateName?: string;
+  sourceAttribution?: string;
 }
 
 export interface RouteStop {
@@ -75,6 +79,9 @@ export interface Route {
   status: 'ACTIVE' | 'INACTIVE';
   demo: boolean;
   stops: RouteStop[];
+  dataSource?: string;
+  stateName?: string;
+  sourceAttribution?: string;
 }
 
 export interface Trip {
@@ -92,6 +99,66 @@ export interface Trip {
   availableSeats: number;
   tripStatus: 'SCHEDULED' | 'BOARDING' | 'DEPARTED' | 'COMPLETED' | 'CANCELLED';
   demo: boolean;
+  dataSource?: string;
+  sourceType?: 'LIVE_EXTERNAL' | 'STATIC_SCHEDULE' | 'BOOKABLE_OPERATOR' | 'BOOKABLE_DEMO' | string;
+  fareStatus?: 'VERIFIED_LISTED' | 'ESTIMATED' | 'NOT_PUBLISHED' | 'DEMO' | string;
+  externalBookingUrl?: string | null;
+  sourceAttribution?: string | null;
+  priceNote?: string | null;
+  external?: boolean;
+}
+
+export interface IndianCity {
+  id: string;
+  cityName: string;
+  stateName: string;
+  citySlug: string;
+  latitude: number;
+  longitude: number;
+  majorHub: boolean;
+}
+
+export interface TransitOperator {
+  id: string;
+  operatorCode: string;
+  operatorName: string;
+  operatorCategory: 'GOVT_RTC' | 'PRIVATE' | 'CITY_BUS' | 'DEMO' | string;
+  stateName?: string;
+  websiteUrl?: string;
+  dataSource: string;
+  licenseNote?: string;
+  verified: boolean;
+}
+
+export interface IndiaGtfsFeed {
+  id: string;
+  name: string;
+  state?: string;
+  downloadUrl?: string;
+  mirrorUrl?: string;
+  mapUrl?: string;
+  modes: string[];
+  agencies: string[];
+  routesCount: number;
+  stopsCount: number;
+  tripsCount: number;
+  serviceStart?: string;
+  serviceEnd?: string;
+  sourceName?: string;
+  sourceUrl?: string;
+  licence?: string | null;
+}
+
+export interface GtfsImportResult {
+  feedId: string;
+  feedName: string;
+  stateName?: string;
+  busesCreatedOrUpdated: number;
+  routesCreatedOrUpdated: number;
+  stopsImported: number;
+  tripsImported: number;
+  sourceAttribution: string;
+  importedAt: string;
 }
 
 export interface Seat {

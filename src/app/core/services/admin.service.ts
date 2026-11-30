@@ -9,6 +9,8 @@ import {
   Bus,
   Customer,
   DashboardSummary,
+  GtfsImportResult,
+  IndiaGtfsFeed,
   PageResponse,
   ReportFilterSummary,
   Route,
@@ -154,5 +156,18 @@ export class AdminService {
   updateBookingStatus(id: string, status: string, staffMode = false): Observable<ApiResponse<Booking>> {
     const endpoint = staffMode ? `${this.api}/staff/bookings/${id}/status` : `${this.api}/bookings/${id}/status`;
     return this.http.patch<ApiResponse<Booking>>(endpoint, { status });
+  }
+
+  // Real All-India GTFS Transit Integration
+  listIndiaGtfsFeeds(): Observable<ApiResponse<IndiaGtfsFeed[]>> {
+    return this.http.get<ApiResponse<IndiaGtfsFeed[]>>(`${this.api}/admin/transit/gtfs-feeds`);
+  }
+
+  importGtfsFeed(feedId: string, maxRoutes = 10, maxTripsPerRoute = 2): Observable<ApiResponse<GtfsImportResult>> {
+    return this.http.post<ApiResponse<GtfsImportResult>>(`${this.api}/admin/transit/import-gtfs`, {
+      feedId,
+      maxRoutes,
+      maxTripsPerRoute
+    });
   }
 }

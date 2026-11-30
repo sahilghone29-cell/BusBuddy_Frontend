@@ -58,6 +58,16 @@ import { Route, Trip } from '../../core/models/api.model';
           <h2>Filter Buses</h2>
 
           <div class="field">
+            <label for="f-src-type">Data Source</label>
+            <select id="f-src-type" [(ngModel)]="dataSource" (change)="loadTrips()">
+              <option value="">All Sources (Live + GTFS + Demo)</option>
+              <option value="LIVE_EXTERNAL">Live Operator Feeds</option>
+              <option value="STATIC_SCHEDULE">Govt RTC / Static GTFS</option>
+              <option value="BOOKABLE_DEMO">BusBuddy Bookable Fleet</option>
+            </select>
+          </div>
+
+          <div class="field">
             <label for="f-ac">AC / Non-AC</label>
             <select id="f-ac" [(ngModel)]="acType" (change)="loadTrips()">
               <option value="">All Coaches</option>
@@ -105,7 +115,7 @@ import { Route, Trip } from '../../core/models/api.model';
           <div class="results-bar card">
             <div>
               <strong>{{ trips().length }}</strong> buses found
-              <span class="badge badge-demo" style="margin-inline-start: 0.5rem;">PostgreSQL Live Query</span>
+              <span class="badge badge-info" style="margin-inline-start: 0.5rem;">All-India Live &amp; GTFS Query</span>
             </div>
             <div class="sort-wrap">
               <label for="sort-by">Sort by:</label>
@@ -118,11 +128,11 @@ import { Route, Trip } from '../../core/models/api.model';
           </div>
 
           @if (loading()) {
-            <div class="card empty-state">Loading matching trips from BusBuddy backend...</div>
+            <div class="card empty-state">Loading matching trips from BusBuddy All-India transit engine...</div>
           } @else if (trips().length === 0) {
             <div class="card empty-state">
               <h3>No buses match your search filters</h3>
-              <p>Try clearing the travel date or selecting "All Origins / Destinations" to inspect all 30+ scheduled demo trips.</p>
+              <p>Try clearing the travel date or selecting "All Origins / Destinations" to inspect upcoming All-India GTFS &amp; BusBuddy schedules.</p>
               <button type="button" class="btn btn-primary btn-sm" (click)="resetAll()">Show All Upcoming Trips</button>
             </div>
           } @else {
@@ -134,8 +144,14 @@ import { Route, Trip } from '../../core/models/api.model';
                       <div class="op-badges">
                         <span class="badge badge-info">{{ trip.bus.acType }}</span>
                         <span class="badge badge-neutral">{{ trip.bus.seatLayoutType.replace('_', ' + ') }}</span>
-                        @if (trip.demo) {
+                        @if (trip.sourceType === 'LIVE_EXTERNAL') {
+                          <span class="badge badge-live">LIVE FEED</span>
+                        } @else if (trip.sourceType === 'STATIC_SCHEDULE') {
+                          <span class="badge badge-static">STATIC GTFS</span>
+                        } @else if (trip.demo) {
                           <span class="badge badge-demo">DEMO</span>
+                        } @else {
+                          <span class="badge badge-live">BOOKABLE</span>
                         }
                       </div>
                       <h3>{{ trip.bus.operatorName }}</h3>
@@ -145,6 +161,9 @@ import { Route, Trip } from '../../core/models/api.model';
                           <span class="amenity-chip">{{ am }}</span>
                         }
                       </div>
+                      @if (trip.sourceAttribution) {
+                        <small class="src-attr">{{ trip.sourceAttribution }}</small>
+                      }
                     </div>
 
                     <div class="trip-timing">
@@ -168,13 +187,45 @@ import { Route, Trip } from '../../core/models/api.model';
                     </div>
 
                     <div class="trip-cta">
-                      <div class="price-val tabular">{{ trip.fare | currency:'INR':'symbol':'1.0-0' }}</div>
-                      <div class="seats-left" [class.low]="trip.availableSeats <= 6">
-                        {{ trip.availableSeats }} / {{ trip.totalSeats }} seats left
-                      </div>
-                      <a [routerLink]="['/trips', trip.id, 'seats']" [queryParams]="{ pax: searchForm.value.passengers || 1 }" class="btn btn-primary btn-sm">
-                        View Seats
-                      </a>
+                      @if (trip.fareStatus === 'NOT_PUBLISHED' || !trip.fare || trip.fare === 0) {
+                        <div class="price-unpub">Fare Not Published</div>
+                      } @else {
+                        <div class="price-val tabular">{{ trip.fare | currency:'INR':'symbol':'1.0-0' }}</div>
+                      }
+                      <small class="fare-tag" [attr.title]="trip.priceNote || ''">
+                        @if (trip.fareStatus === 'VERIFIED_LISTED') {
+                          Verified Listed Fare
+                        } @else if (trip.fareStatus === 'ESTIMATED') {
+                          Estimated Fare &middot; Check Operator
+                        } @else if (trip.fareStatus === 'NOT_PUBLISHED') {
+                          Official Timetable Only
+                        } @else {
+                          Demo Sample Fare
+                        }
+                      </small>
+
+                      @if (trip.sourceType === 'LIVE_EXTERNAL') {
+                        <div class="seats-left">Live Operator Inventory</div>
+                        @if (trip.externalBookingUrl) {
+                          <a [href]="trip.externalBookingUrl" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm">
+                            Book on Operator &#8599;
+                          </a>
+                        }
+                      } @else if (trip.sourceType === 'STATIC_SCHEDULE') {
+                        <div class="seats-left">Scheduled Capacity: {{ trip.totalSeats }}</div>
+                        @if (trip.externalBookingUrl) {
+                          <a [href]="trip.externalBookingUrl" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm">
+                            Operator Portal &#8599;
+                          </a>
+                        }
+                      } @else {
+                        <div class="seats-left" [class.low]="trip.availableSeats <= 6">
+                          {{ trip.availableSeats }} / {{ trip.totalSeats }} seats left
+                        </div>
+                        <a [routerLink]="['/trips', trip.id, 'seats']" [queryParams]="{ pax: searchForm.value.passengers || 1 }" class="btn btn-primary btn-sm">
+                          View Seats
+                        </a>
+                      }
                       <button type="button" class="btn btn-secondary btn-sm" (click)="openMap(trip.route)">
                         Route Map
                       </button>
@@ -232,6 +283,11 @@ import { Route, Trip } from '../../core/models/api.model';
     .dur-line .line { block-size: 2px; background: var(--bb-slate-300); margin-block: 0.25rem; }
     .trip-cta { display: flex; flex-direction: column; align-items: flex-end; gap: 0.45rem; border-inline-start: 1px solid var(--bb-slate-200); padding-inline-start: 1rem; }
     .price-val { font-size: 1.45rem; font-weight: 800; color: var(--bb-navy-900); }
+    .price-unpub { font-size: 0.95rem; font-weight: 700; color: var(--bb-slate-700); }
+    .fare-tag { font-size: 0.72rem; color: var(--bb-slate-500); text-align: right; }
+    .src-attr { display: block; margin-block-start: 0.45rem; font-size: 0.72rem; color: var(--bb-slate-500); }
+    .badge-live { background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; }
+    .badge-static { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
     .seats-left { font-size: 0.8rem; font-weight: 600; color: var(--bb-success); }
     .seats-left.low { color: var(--bb-warning); }
     .empty-state { padding: 2.5rem; text-align: center; }
@@ -265,6 +321,7 @@ export class TripSearchComponent implements OnInit {
   seatLayout = '';
   departureSlot = '';
   operator = '';
+  dataSource = '';
   maxFare: number | null = null;
   sortBy = 'departure';
 
@@ -305,7 +362,8 @@ export class TripSearchComponent implements OnInit {
       operator: this.operator || undefined,
       maxFare: this.maxFare,
       departureSlot: this.departureSlot || undefined,
-      sortBy: this.sortBy
+      sortBy: this.sortBy,
+      dataSource: this.dataSource || undefined
     }).subscribe({
       next: (res) => {
         this.trips.set(res.data || []);
@@ -320,6 +378,7 @@ export class TripSearchComponent implements OnInit {
     this.seatLayout = '';
     this.departureSlot = '';
     this.operator = '';
+    this.dataSource = '';
     this.maxFare = null;
     this.sortBy = 'departure';
     this.searchForm.reset({ source: '', destination: '', date: '', passengers: 1 });

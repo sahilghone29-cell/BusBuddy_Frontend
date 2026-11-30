@@ -6,7 +6,7 @@ import { RouteMapComponent } from '../../shared/components/route-map.component';
 import { ADMIN_NAV_ITEMS } from './admin-nav';
 import { AdminService } from '../../core/services/admin.service';
 import { ToastService } from '../../core/services/toast.service';
-import { Route } from '../../core/models/api.model';
+import { Route, IndiaGtfsFeed } from '../../core/models/api.model';
 
 @Component({
   selector: 'app-route-management',
@@ -19,8 +19,41 @@ import { Route } from '../../core/models/api.model';
           <input type="search" [(ngModel)]="query" placeholder="Search city or route code..." (keyup.enter)="load()">
           <button type="button" class="btn btn-secondary btn-sm" (click)="load()">Search</button>
         </div>
-        <button type="button" class="btn btn-primary btn-sm" (click)="openNew()">+ Add Route</button>
+        <div class="search-row">
+          <button type="button" class="btn btn-secondary btn-sm" (click)="toggleGtfs()">
+            {{ showGtfs() ? 'Hide GTFS Importer' : 'Import India_GTFS Feed' }}
+          </button>
+          <button type="button" class="btn btn-primary btn-sm" (click)="openNew()">+ Add Route</button>
+        </div>
       </div>
+
+      @if (showGtfs()) {
+        <section class="card form-card">
+          <h2>Import Official India_GTFS State / City Bus Feed</h2>
+          <p style="font-size:0.875rem; color:var(--bb-slate-500); margin-block:0.25rem 0.9rem;">
+            Fetches open schedules &amp; stop coordinates from <code>reclaimchennai/India_GTFS</code> into PostgreSQL as Static Schedules.
+          </p>
+          <div class="form-grid">
+            <div class="field">
+              <label for="gtfs-feed">Select Transit Feed</label>
+              <select id="gtfs-feed" [(ngModel)]="selectedFeedId">
+                @for (feed of gtfsFeeds(); track feed.id) {
+                  <option [value]="feed.id">{{ feed.name }} ({{ feed.routesCount }} routes)</option>
+                }
+              </select>
+            </div>
+            <div class="field">
+              <label for="gtfs-routes">Max Routes to Import</label>
+              <input id="gtfs-routes" type="number" [(ngModel)]="gtfsMaxRoutes" min="1" max="50">
+            </div>
+          </div>
+          <div class="form-actions">
+            <button type="button" class="btn btn-primary btn-sm" [disabled]="importingGtfs() || !selectedFeedId" (click)="importSelectedGtfs()">
+              {{ importingGtfs() ? 'Importing GTFS...' : 'Import Feed into PostgreSQL' }}
+            </button>
+          </div>
+        </section>
+      }
 
       @if (showForm()) {
         <section class="card form-card">
@@ -116,8 +149,13 @@ export class RouteManagementComponent implements OnInit {
   readonly showForm = signal(false);
   readonly editingId = signal<string | null>(null);
   readonly previewRoute = signal<Route | null>(null);
+  readonly showGtfs = signal(false);
+  readonly importingGtfs = signal(false);
+  readonly gtfsFeeds = signal<IndiaGtfsFeed[]>([]);
 
   query = '';
+  selectedFeedId = '';
+  gtfsMaxRoutes = 10;
 
   readonly form = this.fb.group({
     routeCode: ['', Validators.required],
@@ -134,6 +172,40 @@ export class RouteManagementComponent implements OnInit {
 
   ngOnInit(): void {
     this.load();
+  }
+
+  toggleGtfs(): void {
+    const next = !this.showGtfs();
+    this.showGtfs.set(next);
+    if (next && this.gtfsFeeds().length === 0) {
+      this.adminService.listIndiaGtfsFeeds().subscribe({
+        next: (res) => {
+          const feeds = res.data || [];
+          this.gtfsFeeds.set(feeds);
+          if (feeds.length > 0 && !this.selectedFeedId) {
+            this.selectedFeedId = feeds[0].id;
+          }
+        },
+        error: () => this.toast.error('Unable to load India_GTFS catalog.')
+      });
+    }
+  }
+
+  importSelectedGtfs(): void {
+    if (!this.selectedFeedId) return;
+    this.importingGtfs.set(true);
+    this.adminService.importGtfsFeed(this.selectedFeedId, Number(this.gtfsMaxRoutes || 10), 2).subscribe({
+      next: (res) => {
+        this.importingGtfs.set(false);
+        const r = res.data;
+        this.toast.success(`Imported ${r.routesCreatedOrUpdated} routes & ${r.tripsImported} trips from ${r.feedName}`);
+        this.load();
+      },
+      error: (err) => {
+        this.importingGtfs.set(false);
+        this.toast.error(err?.error?.message || 'GTFS import failed.');
+      }
+    });
   }
 
   load(): void {

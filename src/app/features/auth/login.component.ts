@@ -96,14 +96,18 @@ export class LoginComponent {
   }
 
   onSubmit(): void {
+    const trimmedEmail = (this.form.value.email || '').trim().toLowerCase();
+    if (trimmedEmail !== this.form.value.email) {
+      this.form.patchValue({ email: trimmedEmail });
+    }
     if (this.form.invalid) {
       this.errorMsg.set('Please enter a valid email and password.');
       return;
     }
     this.loading.set(true);
     this.errorMsg.set('');
-    const { email, password } = this.form.value;
-    this.auth.login(email!, password!).subscribe({
+    const { password } = this.form.value;
+    this.auth.login(trimmedEmail, password!).subscribe({
       next: (res) => {
         this.loading.set(false);
         this.toast.success(`Welcome back, ${res.data.user.fullName}`);
@@ -120,7 +124,11 @@ export class LoginComponent {
       },
       error: (err) => {
         this.loading.set(false);
-        this.errorMsg.set(err?.error?.message || 'Invalid credentials.');
+        if (err?.status === 0 || err?.status === 404 || err?.status >= 500) {
+          this.errorMsg.set('Unable to reach the BusBuddy backend API. Please verify the backend deployment URL and CORS configuration.');
+        } else {
+          this.errorMsg.set(err?.error?.message || 'Invalid email or password.');
+        }
       }
     });
   }

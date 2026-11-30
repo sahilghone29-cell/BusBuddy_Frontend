@@ -1,4 +1,4 @@
 export const environment = {
   production: true,
-  apiBaseUrl: 'https://busbuddy-backend.onrender.com/api'
+  apiBaseUrl: 'https://busbuddybackend-production.up.railway.app/api'
 };

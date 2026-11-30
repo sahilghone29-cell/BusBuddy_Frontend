@@ -83,6 +83,11 @@ export class RegisterComponent {
   });
 
   onSubmit(): void {
+    const trimmedEmail = (this.form.value.email || '').trim().toLowerCase();
+    const trimmedName = (this.form.value.fullName || '').trim();
+    const trimmedPhone = (this.form.value.phone || '').trim();
+    this.form.patchValue({ email: trimmedEmail, fullName: trimmedName, phone: trimmedPhone });
+
     if (this.form.invalid) {
       this.errorMsg.set('Please verify all fields (valid email, 10-15 digit phone, min 6-char password).');
       return;
@@ -91,10 +96,10 @@ export class RegisterComponent {
     this.errorMsg.set('');
     const v = this.form.value;
     this.auth.register({
-      fullName: v.fullName!,
-      email: v.email!,
-      phone: v.phone!,
-      city: v.city || undefined,
+      fullName: trimmedName,
+      email: trimmedEmail,
+      phone: trimmedPhone,
+      city: v.city?.trim() || undefined,
       password: v.password!
     }).subscribe({
       next: () => {
@@ -104,7 +109,11 @@ export class RegisterComponent {
       },
       error: (err) => {
         this.loading.set(false);
-        this.errorMsg.set(err?.error?.message || 'Registration failed.');
+        if (err?.status === 0 || err?.status === 404 || err?.status >= 500) {
+          this.errorMsg.set('Unable to reach the BusBuddy backend API. Please verify backend deployment and CORS settings.');
+        } else {
+          this.errorMsg.set(err?.error?.message || 'Registration failed.');
+        }
       }
     });
   }

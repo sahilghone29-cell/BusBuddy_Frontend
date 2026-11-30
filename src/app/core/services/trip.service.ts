@@ -2,7 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { ApiResponse, Route, Seat, Trip, TripAvailability } from '../models/api.model';
+import { ApiResponse, IndianCity, Route, Seat, TransitOperator, Trip, TripAvailability } from '../models/api.model';
 
 export interface TripSearchParams {
   source?: string;
@@ -16,6 +16,8 @@ export interface TripSearchParams {
   maxFare?: number | null;
   departureSlot?: string;
   sortBy?: string;
+  dataSource?: string;
+  includeExternal?: boolean;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -25,6 +27,18 @@ export class TripService {
 
   getCities(): Observable<ApiResponse<string[]>> {
     return this.http.get<ApiResponse<string[]>>(`${this.apiUrl}/public/cities`);
+  }
+
+  getCitiesDirectory(state?: string): Observable<ApiResponse<IndianCity[]>> {
+    let params = new HttpParams();
+    if (state) params = params.set('state', state);
+    return this.http.get<ApiResponse<IndianCity[]>>(`${this.apiUrl}/public/cities/directory`, { params });
+  }
+
+  getOperators(category?: string): Observable<ApiResponse<TransitOperator[]>> {
+    let params = new HttpParams();
+    if (category) params = params.set('category', category);
+    return this.http.get<ApiResponse<TransitOperator[]>>(`${this.apiUrl}/public/operators`, { params });
   }
 
   getFeaturedRoutes(): Observable<ApiResponse<Route[]>> {
@@ -48,6 +62,8 @@ export class TripService {
     if (filters.maxFare != null) params = params.set('maxFare', filters.maxFare);
     if (filters.departureSlot) params = params.set('departureSlot', filters.departureSlot);
     if (filters.sortBy) params = params.set('sortBy', filters.sortBy);
+    if (filters.dataSource) params = params.set('dataSource', filters.dataSource);
+    if (filters.includeExternal !== undefined) params = params.set('includeExternal', String(filters.includeExternal));
 
     return this.http.get<ApiResponse<Trip[]>>(`${this.apiUrl}/trips/search`, { params });
   }
